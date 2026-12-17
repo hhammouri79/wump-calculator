@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="author" content="Hanan Hammouri">
+<title>WUMP critical value calculator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff4ec,#1a0f1c);--ink:light-dark(#2d1220,#fbe9e4);--mute:light-dark(#6e3f4f,#dcb3b8);--zone:light-dark(#fde1cf,#2e1730);--line:light-dark(#f0b99c,#5a2c4a);--blue:#c2410c;--blue2:light-dark(#a3245e,#f58bb0);--pink:light-dark(#c2410c,#ff9a5c);--bad:light-dark(#b42318,#ff8a80);--ok:light-dark(#067647,#6ce0a8)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.num{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600}
+h1{font-size:clamp(28px,5vw,44px);line-height:1.05;margin:0}
+h2{font-size:20px;line-height:1.2;margin:0 0 12px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:linear-gradient(100deg,#f97316,#e0434f 38%,#a52a6e 70%,#4c1d6b);color:#fff;padding:22px 0 20px}
+header p{margin:8px 0 0;max-width:70ch;color:#ffe6dc;font-size:15px}
+header .by{color:#fff;font-weight:500;font-size:14px}
+</style>
+<header><div class="wrap">
+<h1>WUMP critical value calculator</h1>
+<p>Critical value, stage boundaries and Type I error spent at each stage for the weighted urn multiple testing procedure, for any choice of up to five stages, stage weights and significance level.</p>
+<p class="by">Hanan Hammouri, Department of Mathematics and Statistics, Jordan University of Science and Technology, Irbid, Jordan. hmhammouri@just.edu.jo</p>
+</div></header>
+
+<style>
+.main{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:20px;padding:20px 0}
+@media(max-width:860px){.main{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--zone);border:1px solid var(--line);border-radius:6px;padding:18px}
+label{display:block;font-size:14px;font-weight:500;color:var(--mute);margin-bottom:4px}
+input,select,button{font:inherit;font-size:16px;color:var(--ink)}
+input,select{width:100%;padding:9px 10px;min-height:44px;border:1px solid var(--line);border-radius:4px;background:var(--bg)}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--blue2);outline-offset:1px}
+.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:14px}
+.w5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-bottom:8px}
+.w5 input:disabled{opacity:.35}
+.w5 input[readonly]{background:var(--zone);font-weight:600;color:var(--pink)}
+.pre{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 14px}
+button{min-height:44px;padding:8px 14px;border-radius:4px;border:1px solid var(--pink);background:var(--bg);color:var(--pink);cursor:pointer;font-weight:500}
+button.go{background:var(--blue);border-color:var(--blue);color:#fff;width:100%}
+.hint{font-size:13px;color:var(--mute);margin:0 0 14px}
+.err{color:var(--bad);font-size:14px;min-height:20px;margin:8px 0 0}
+.read{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 24px;margin-bottom:14px}
+.big{font-size:clamp(40px,7vw,64px);line-height:1;color:var(--pink)}
+.read small{display:block;font-size:13px;color:var(--mute)}
+.facts{display:flex;flex-wrap:wrap;gap:6px 24px;font-size:14px;color:var(--mute);margin-bottom:14px}
+.facts b{color:var(--ink);font-weight:600}
+svg{display:block;width:100%;height:240px}
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:14px}
+th,td{padding:7px 8px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:600;color:var(--mute);font-size:13px}
+</style>
+<section class="wrap main">
+<form class="panel" id="f">
+<h2>Design</h2>
+<div class="row">
+<div><label for="K">Number of stages K</label>
+<select id="K"><option>2</option><option>3</option><option selected>4</option><option>5</option></select></div>
+<div><label for="alpha">Significance level α (two-sided)</label>
+<input id="alpha" type="number" inputmode="decimal" step="0.001" min="0.001" max="0.2" value="0.05"></div>
+</div>
+<label>Stage weights we<sub>1</sub> to we<sub>K</sub></label>
+<div class="w5" id="ws">
+<input id="w1" type="number" step="0.01" min="0" value="0.40" aria-label="Weight of stage 1">
+<input id="w2" type="number" step="0.01" min="0" value="0.25" aria-label="Weight of stage 2">
+<input id="w3" type="number" step="0.01" min="0" value="0.20" aria-label="Weight of stage 3">
+<input id="w4" type="number" step="0.01" min="0" value="0.15" aria-label="Weight of stage 4">
+<input id="w5" type="number" step="0.01" min="0" value="0.10" aria-label="Weight of stage 5">
+</div>
+<p class="hint">Enter the weights of the first K − 1 stages. The last stage is filled in so that the weights add to 1, and the total cannot go above 1.</p>
+<div class="pre">
+<button type="button" data-p="eq">Equal</button>
+<button type="button" data-p="dec">Decreasing</button>
+<button type="button" data-p="inc">Increasing</button>
+</div>
+<div class="row">
+<div><label for="N">Maximum sample size N (optional)</label>
+<input id="N" type="number" inputmode="numeric" step="1" min="0" placeholder="e.g. 240"></div>
+<div style="align-self:end"><button class="go" type="submit">Calculate</button></div>
+</div>
+<p class="hint">With N, the stage sizes are rounded as in the paper (each stage before the last made even, the last takes the rest) and C is computed for the resulting fractions N<sub>i</sub>/N.</p>
+<p class="err" id="err" role="alert"></p>
+</form>
+
+<div class="panel" aria-live="polite">
+<div class="read">
+<div><small>Critical value C(t, α)</small><span class="big num" id="C">.</span></div>
+<div><small>Achieved overall Type I error</small><span class="num" style="font-size:26px" id="ach">.</span></div>
+</div>
+<div class="facts" id="facts"></div>
+<svg id="chart" role="img" aria-label="Stage boundaries for the chi-square statistic against the information fraction"></svg>
+<div class="scroll"><table id="tab"></table></div>
+</div>
+</section>
+
+<style>
+footer{border-top:1px solid var(--line);padding:16px 0 28px;font-size:14px;color:var(--mute)}
+.two{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:20px;padding:0 0 28px}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+.verdict{font-family:"Space Grotesk",Inter,sans-serif;font-size:24px;font-weight:600;margin:4px 0 6px}
+.method p,.method li{font-size:15px;max-width:70ch}
+.method ol{padding-left:20px}
+</style>
+<section class="wrap two">
+<form class="panel" id="g">
+<h2>Decision at an interim analysis</h2>
+<div class="row">
+<div><label for="st">Stage i</label><select id="st"></select></div>
+<div><label for="chi">Pearson χ²<sub>i</sub> (cumulative)</label><input id="chi" type="number" step="0.001" min="0" placeholder="e.g. 5.21"></div>
+</div>
+<div class="row">
+<div><label for="n1">N<sub>i1</sub>, patients on treatment 1 so far</label><input id="n1" type="number" step="1" min="0" placeholder="e.g. 70"></div>
+<div><label for="n2">N<sub>i2</sub>, patients on treatment 2 so far</label><input id="n2" type="number" step="1" min="0" placeholder="e.g. 54"></div>
+</div>
+<p class="hint">Uses N from the design above. τ<sub>i</sub> = 4 N<sub>i1</sub> N<sub>i2</sub> / (N<sub>i</sub> N); reject H<sub>0</sub> when τ<sub>i</sub> χ²<sub>i</sub> ≥ C.</p>
+<button class="go" type="submit">Check this stage</button>
+<div id="dec" aria-live="polite" style="margin-top:14px"></div>
+</form>
+
+<div class="panel method">
+<h2>How the numbers are computed</h2>
+<p>C solves P(|W(t<sub>i</sub>)| &lt; √C for all i = 1, …, K) = 1 − α, where W is standard Brownian motion and t<sub>i</sub> = N<sub>i</sub>/N are the planned information fractions.</p>
+<ol>
+<li>The density of W(t<sub>i</sub>) on paths that have not crossed is computed stage by stage by recursive numerical integration (Simpson's rule on 401 points over (−√C, √C)). The last look uses the exact normal probability.</li>
+<li>C is found by bisection to 10<sup>−6</sup>.</li>
+<li>The Type I error spent at stage i is the probability of a first crossing at that stage under H<sub>0</sub>.</li>
+</ol>
+<p>The boundaries shown assume balanced allocation (τ<sub>i</sub> = t<sub>i</sub>). Under the urn, use the decision tool, which applies the observed τ<sub>i</sub>. The values reproduce the exact critical values in Tables 1 and 2 of the paper to four decimals; equal weights with K = 4 and α = 0.05 give 4.0978.</p>
+</div>
+</section>
+<footer><div class="wrap">Calculator by Hanan Hammouri (hmhammouri@just.edu.jo). If you use it, please cite: Hammouri H. A weighted urn multiple testing procedure for group sequential trials with unequal stage sizes.</div></footer>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const SQ2PI=Math.sqrt(2*Math.PI);
+function erfc(x){const z=Math.abs(x),t=1/(1+0.5*z);const r=t*Math.exp(-z*z-1.26551223+t*(1.00002368+t*(0.37409196+t*(0.09678418+t*(-0.18628806+t*(0.27886807+t*(-1.13520398+t*(1.48851587+t*(-0.82215223+t*0.17087277)))))))));return x>=0?r:2-r}
+const Phi=x=>0.5*erfc(-x/Math.SQRT2);
+const pdf=(x,v)=>Math.exp(-x*x/(2*v))/Math.sqrt(v)/SQ2PI;
+const M=401;
+
+/* returns {pnc, spent[]} for boundary b=sqrt(C) and fractions t */
+function run(C,t){
+  const b=Math.sqrt(C),h=2*b/(M-1),x=new Float64Array(M),w=new Float64Array(M);
+  for(let j=0;j<M;j++){x[j]=-b+j*h;w[j]=(j===0||j===M-1?1:(j%2?4:2))*h/3}
+  const K=t.length,spent=[2*(1-Phi(b/Math.sqrt(t[0])))];
+  let f=new Float64Array(M);for(let j=0;j<M;j++)f[j]=pdf(x[j],t[0]);
+  for(let i=1;i<K;i++){
+    const d=t[i]-t[i-1],s=Math.sqrt(d);
+    let mass=0;
+    for(let j=0;j<M;j++)mass+=w[j]*f[j]*(Phi((b-x[j])/s)-Phi((-b-x[j])/s));
+    let prev=0;for(let j=0;j<M;j++)prev+=w[j]*f[j];
+    spent.push(prev-mass);
+    if(i===K-1)return{pnc:mass,spent};
+    const g=new Float64Array(M);
+    for(let k=0;k<M;k++){let acc=0;for(let j=0;j<M;j++)acc+=w[j]*f[j]*pdf(x[k]-x[j],d);g[k]=acc}
+    f=g;
+  }
+}
+function crit(t,a){let lo=0.5,hi=30;while(hi-lo>1e-6){const m=(lo+hi)/2;if(1-run(m,t).pnc>a)lo=m;else hi=m}return(lo+hi)/2}
+
+const PRE={eq:k=>Array(k).fill(1/k),
+dec:k=>({2:[.6,.4],3:[.4,.35,.25],4:[.4,.25,.2,.15],5:[.3,.25,.2,.15,.1]})[k],
+inc:k=>({2:[.4,.6],3:[.25,.35,.4],4:[.15,.2,.25,.4],5:[.1,.15,.2,.25,.3]})[k]};
+const fmt=(v,d)=>v.toFixed(d);
+let last=null;
+
+function cap(e){const K=+$('K').value,id=e&&e.target&&e.target.id;if(!id||!/^w\d$/.test(id))return;const j=+id[1];if(j>=K)return;
+  let o=0;for(let i=1;i<K;i++)if(i!==j)o+=+$('w'+i).value||0;
+  const mx=Math.max(0,Math.floor((0.99-o)*100+1e-9)/100);
+  if(+e.target.value>mx){e.target.value=mx;$('err').textContent='The weights cannot add to more than 1. This stage is capped at '+mx+' so the last stage keeps at least 0.01.'}else $('err').textContent=''}
+function fill(e){cap(e);const K=+$('K').value;let r=1;for(let i=1;i<K;i++)r-=+$('w'+i).value||0;$('w'+K).value=+r.toFixed(4)}
+function sync(){const K=+$('K').value;for(let i=1;i<=5;i++){$('w'+i).disabled=i>K;$('w'+i).readOnly=i===K;$('w'+i).tabIndex=i===K?-1:0}fill();
+  $('st').innerHTML=Array.from({length:K},(_,i)=>`<option>${i+1}</option>`).join('')}
+
+function sizes(we,N){const K=we.length,n=[];let used=0;
+  for(let i=0;i<K-1;i++){let v=Math.round(we[i]*N);if(v%2)v++;n.push(v);used+=v}
+  n.push(N-used);return n}
+
+function calc(e){e&&e.preventDefault();$('err').textContent='';
+  const K=+$('K').value,a=+$('alpha').value,N=$('N').value?Math.round(+$('N').value):0;
+  const raw=Array.from({length:K},(_,i)=>+$('w'+(i+1)).value);
+  if(!(a>=0.001&&a<=0.2))return $('err').textContent='α must be between 0.001 and 0.2.';
+  if(raw.slice(0,K-1).some(v=>!(v>0)))return $('err').textContent='Enter a positive weight for every stage 1 to K − 1.';
+  if(!(raw[K-1]>0))return $('err').textContent='The first K − 1 weights add to 1 or more, so nothing is left for the last stage.';
+  const s=raw.reduce((p,q)=>p+q,0),we=raw.map(v=>v/s);
+  let n=null,t;
+  if(N){n=sizes(we,N);if(n.some(v=>v<=0))return $('err').textContent='N is too small for these weights: a stage would have no patients.';
+    let c=0;t=n.map(v=>(c+=v)/N)}
+  else{let c=0;t=we.map(v=>(c+=v))}
+  t[K-1]=1;
+  const C=crit(t,a),r=run(C,t);
+  last={C,t,N,n,K,a};
+  $('C').textContent=fmt(C,4);
+  const tot=r.spent.reduce((p,q)=>p+q,0);
+  $('ach').textContent=fmt(tot,5);
+  const chi1=({0.05:3.8415,0.01:6.6349,0.1:2.7055})[a];
+  $('facts').innerHTML=`<span>Fractions t = <b>(${t.map(v=>fmt(v,3)).join(', ')})</b></span>`+
+   (chi1?`<span>Fixed test χ²<sub>1</sub> quantile <b>${chi1}</b></span>`:'')+
+   (n?`<span>Stage sizes <b>${n.join(', ')}</b></span>`:'');
+  let cum=0;
+  $('tab').innerHTML='<thead><tr><th>Stage i</th>'+(n?'<th>n<sub>i</sub></th><th>N<sub>i</sub></th>':'')+'<th>t<sub>i</sub></th><th>χ² boundary C/t<sub>i</sub></th><th>|Z| boundary</th><th>α spent</th><th>Cumulative α</th></tr></thead><tbody>'+
+   t.map((ti,i)=>{cum+=r.spent[i];const Ni=n?n.slice(0,i+1).reduce((p,q)=>p+q,0):0;
+    return `<tr><td>${i+1}</td>${n?`<td>${n[i]}</td><td>${Ni}</td>`:''}<td>${fmt(ti,3)}</td><td>${fmt(C/ti,3)}</td><td>${fmt(Math.sqrt(C/ti),3)}</td><td>${fmt(r.spent[i],5)}</td><td>${fmt(cum,5)}</td></tr>`}).join('')+'</tbody>';
+  draw();save();
+}
+
+function draw(){const svg=$('chart');if(!last)return;
+  const W=svg.clientWidth||600,H=240,L=46,R=14,T=14,B=34,{C,t,a}=last;
+  const ys=t.map(v=>C/v),fix=({0.05:3.8415,0.01:6.6349,0.1:2.7055})[a]||C;
+  const ymax=Math.ceil(Math.max(...ys)*1.08),ymin=Math.max(0,Math.floor(Math.min(fix,C)*0.85));
+  const X=v=>L+v*(W-L-R),Y=v=>T+(1-(v-ymin)/(ymax-ymin))*(H-T-B);
+  const css=getComputedStyle(document.body),ink=css.color;
+  let g='';
+  for(let k=0;k<=4;k++){const v=ymin+k*(ymax-ymin)/4;g+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="currentColor" opacity=".12"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end" font-size="12" fill="currentColor" opacity=".7">${v.toFixed(1)}</text>`}
+  for(let k=0;k<=5;k++){const v=k/5;g+=`<text x="${X(v)}" y="${H-12}" text-anchor="middle" font-size="12" fill="currentColor" opacity=".7">${v.toFixed(1)}</text>`}
+  g+=`<text x="${(L+W-R)/2}" y="${H}" text-anchor="middle" font-size="12" fill="currentColor" opacity=".7">Information fraction t</text>`;
+  g+=`<line x1="${L}" x2="${W-R}" y1="${Y(fix)}" y2="${Y(fix)}" stroke="currentColor" stroke-dasharray="4 4" opacity=".55"/><text x="${L+6}" y="${Y(fix)-6}" font-size="12" fill="currentColor" opacity=".8">fixed test ${fix}</text>`;
+  g+=`<polyline fill="none" stroke="var(--blue2)" stroke-width="2" points="${t.map((v,i)=>X(v)+','+Y(ys[i])).join(' ')}"/>`;
+  g+=t.map((v,i)=>`<circle cx="${X(v)}" cy="${Y(ys[i])}" r="5" fill="var(--pink)" stroke="var(--bg)" stroke-width="2"><title>Stage ${i+1}: t = ${v.toFixed(3)}, boundary ${ys[i].toFixed(3)}</title></circle><text x="${X(v)+(i===t.length-1?-8:8)}" y="${Y(ys[i])-8}" text-anchor="${i===t.length-1?'end':'start'}" font-size="12" fill="currentColor">${ys[i].toFixed(2)}</text>`).join('');
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.style.color=ink;svg.innerHTML=g;
+}
+const ro=new ResizeObserver(draw);ro.observe($('chart'));
+
+function decide(e){e.preventDefault();const d=$('dec');
+  if(!last)return d.textContent='Calculate the design first.';
+  const i=+$('st').value,chi=+$('chi').value,n1=+$('n1').value,n2=+$('n2').value,N=last.N;
+  if(!N)return d.innerHTML='<p class="err">Enter the maximum sample size N in the design and calculate again.</p>';
+  if(!(n1>0&&n2>0)||!($('chi').value!==''&&chi>=0))return d.innerHTML='<p class="err">Enter χ² and both group sizes.</p>';
+  const Ni=n1+n2,tau=4*n1*n2/(Ni*N),stat=tau*chi,rej=stat>=last.C;
+  d.innerHTML=`<p class="verdict" style="color:var(${rej?'--bad':'--ok'})">${rej?'Reject H₀ and stop':'Continue to the next stage'}</p>`+
+   `<p class="hint" style="margin:0">τ<sub>${i}</sub> = ${tau.toFixed(4)} (planned t<sub>${i}</sub> = ${last.t[i-1].toFixed(3)}); τχ² = ${stat.toFixed(3)} against C = ${last.C.toFixed(4)}.${i===last.K&&!rej?' This is the final stage, so H₀ is not rejected.':''}</p>`;
+}
+
+function save(){try{localStorage.setItem('wump',JSON.stringify({K:$('K').value,a:$('alpha').value,N:$('N').value,w:[1,2,3,4,5].map(i=>$('w'+i).value)}))}catch(e){}}
+function load(){try{const s=JSON.parse(localStorage.getItem('wump')||'null');if(!s)return;$('K').value=s.K;$('alpha').value=s.a;$('N').value=s.N;s.w.forEach((v,i)=>$('w'+(i+1)).value=v)}catch(e){}}
+
+document.querySelectorAll('[data-p]').forEach(bt=>bt.addEventListener('click',()=>{const K=+$('K').value;PRE[bt.dataset.p](K).forEach((v,i)=>$('w'+(i+1)).value=(+v.toFixed(4)));calc()}));
+$('K').addEventListener('change',()=>{sync();calc()});
+$('ws').addEventListener('input',fill);
+$('f').addEventListener('submit',calc);
+$('g').addEventListener('submit',decide);
+load();sync();calc();
+}
+</script>
+</body>
+</html>

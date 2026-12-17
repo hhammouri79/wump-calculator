@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use this calculator, please cite it as below."
+title: "WUMP critical value calculator"
+version: 1.0.0
+date-released: 2026-12-17
+license: MIT
+authors:
+  - family-names: Hammouri
+    given-names: Hanan
+    affiliation: "Jordan University of Science and Technology"
+    email: hmhammouri@just.edu.jo
+keywords:
+  - group sequential design
+  - urn allocation
+  - O'Brien and Fleming procedure
+  - clinical trials
+  - critical values
